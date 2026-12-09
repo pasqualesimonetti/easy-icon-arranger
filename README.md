@@ -124,8 +124,11 @@ prints a summary without changing anything.
 
 ## Privacy
 
-Everything happens locally between your Mac and your iPhone. The app makes
-no network requests and collects no data.
+Everything happens locally between your Mac and your iPhone, and the app
+collects no data. The only network requests are the ones you start with the
+AI assistant when you choose Claude, OpenAI or Gemini: your request and the
+names of your apps, widgets and folders go to that provider, with your own API
+key. With Apple Intelligence, the default, nothing leaves the Mac.
 
 ## Support
 
