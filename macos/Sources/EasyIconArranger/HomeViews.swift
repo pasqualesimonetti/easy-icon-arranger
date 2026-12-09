@@ -9,8 +9,12 @@ struct HomeScreenView: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: pageWidth, maximum: pageWidth), spacing: 20, alignment: .top)],
                       alignment: .leading, spacing: 20) {
-                ForEach(store.model.pages.indices, id: \.self) { i in
-                    PageCard(index: i)
+                // pass each page's contents: a card must never look its page
+                // up by index, because the list can shrink before the card
+                // is redrawn (undo, presets, the AI assistant, deleting a page)
+                let pages = store.model.pages
+                ForEach(pages.indices, id: \.self) { i in
+                    PageCard(index: i, page: pages[i], last: pages.count - 1)
                 }
                 if store.model.pages.filter({ !$0.isEmpty }).count < store.metrics.maxPages {
                     NewPageCard()
@@ -28,9 +32,10 @@ struct PageCard: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Wallpaper.key) private var showWallpaper = true
     let index: Int
+    let page: [String]
+    let last: Int
 
     var body: some View {
-        let page = store.model.pages[index]
         let used = store.pageSlots(page)
         let over = used > store.pageCap
         let onWallpaper = showWallpaper
@@ -44,7 +49,7 @@ struct PageCard: View {
                     .fontWeight(over ? .semibold : .regular)
                 Menu {
                     Button(L("page.moveLeft")) { store.movePage(index, by: -1) }.disabled(index == 0)
-                    Button(L("page.moveRight")) { store.movePage(index, by: 1) }.disabled(index >= store.model.pages.count - 1)
+                    Button(L("page.moveRight")) { store.movePage(index, by: 1) }.disabled(index >= last)
                     Divider()
                     Button(L("page.delete"), role: .destructive) { store.deletePage(index) }.disabled(!page.isEmpty)
                 } label: {
