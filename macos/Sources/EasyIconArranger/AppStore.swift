@@ -60,6 +60,14 @@ final class AppStore {
     @ObservationIgnored var presetLibrary = PresetLibrary()
     @ObservationIgnored var presetWrite: Task<Void, Never>?
 
+    // AI assistant (see Assistant.swift)
+    var aiRequest = ""
+    var aiRunning = false
+    var aiSummary: String?
+    var aiError: String?
+    var aiApplied: HomeModel? // the layout the assistant made
+    @ObservationIgnored var aiTask: Task<Void, Never>?
+
     private var sig = ""
     private var newFolderN = 0
     private var toastTask: Task<Void, Never>?
@@ -437,6 +445,8 @@ final class AppStore {
     // MARK: device
 
     private func load(_ v: LayoutView) {
+        stopAssistant() // its answer would refer to the layout being replaced
+        aiApplied = nil
         items = v.items
         metrics = v.metrics.columns > 0 ? v.metrics : .iPhone
         model = HomeModel(dock: v.dock, pages: v.pages, folders: v.folders)

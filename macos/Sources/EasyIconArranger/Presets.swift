@@ -32,7 +32,7 @@ extension AppStore {
         }
     }
 
-    private var arrangement: Arrangement {
+    var arrangement: Arrangement {
         Arrangement(dock: model.dock, pages: model.pages,
                     folders: model.folders.mapValues { PresetFolder(name: $0.name, pages: $0.pages) })
     }

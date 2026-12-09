@@ -14,9 +14,12 @@ let package = Package(
         // Pure logic of the layout presets, tested by `swift test`.
         .target(name: "LayoutPresets", swiftSettings: [.swiftLanguageMode(.v6)]),
         .testTarget(name: "LayoutPresetsTests", dependencies: ["LayoutPresets"]),
+        // The AI assistant: prompt, checks on the answer, cloud providers.
+        .target(name: "LayoutAgent", dependencies: ["LayoutPresets"], swiftSettings: [.swiftLanguageMode(.v6)]),
+        .testTarget(name: "LayoutAgentTests", dependencies: ["LayoutAgent", "LayoutPresets"]),
         .executableTarget(
             name: "EasyIconArranger",
-            dependencies: ["CEIA", "LayoutPresets"],
+            dependencies: ["CEIA", "LayoutPresets", "LayoutAgent"],
             swiftSettings: [.swiftLanguageMode(.v6)],
             linkerSettings: [
                 .unsafeFlags(["-L", vendor]),

@@ -52,7 +52,15 @@ struct HomeManagerApp: App {
                 if !store.presets.isEmpty { Divider() }
                 Button(L("preset.new")) { NotificationCenter.default.post(name: .appNewPreset, object: nil) }
                     .disabled(store.phase != .ready)
+                Divider()
+                Button(L("ai.title") + "...") { NotificationCenter.default.post(name: .appAssistant, object: nil) }
+                    .keyboardShortcut("k")
+                    .disabled(store.phase != .ready)
             }
+        }
+        Settings {
+            SettingsView()
+                .tint(Brand.blue)
         }
     }
 }

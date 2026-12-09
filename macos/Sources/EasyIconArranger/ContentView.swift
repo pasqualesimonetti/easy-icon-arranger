@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var presetEdit: PresetEdit?
     @State private var presetName = ""
     @State private var presetToDelete: Preset?
+    @State private var showAssistant = false
 
     private enum PresetEdit: Equatable { case create, rename(UUID) }
 
@@ -74,6 +75,9 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .appReload)) { _ in requestReload() }
             .onReceive(NotificationCenter.default.publisher(for: .appBackups)) { _ in showBackups = true }
             .onReceive(NotificationCenter.default.publisher(for: .appNewPreset)) { _ in startPreset(.create) }
+            .onReceive(NotificationCenter.default.publisher(for: .appAssistant)) { _ in
+                if store.phase == .ready { showAssistant = true }
+            }
             .onExitCommand { escape() }
             .task { if store.phase == .connecting && store.info == nil { await store.connect() } }
             .id(language) // re-render every string when the language changes
@@ -133,6 +137,12 @@ struct ContentView: View {
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 12)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { showAssistant.toggle() } label: { Label(L("ai.title"), systemImage: "sparkles") }
+                .disabled(store.phase != .ready)
+                .help(L("ai.help"))
+                .popover(isPresented: $showAssistant, arrowEdge: .bottom) { AssistantView() }
         }
         ToolbarItem(placement: .primaryAction) { presetMenu }
         ToolbarItem(placement: .primaryAction) {
@@ -290,4 +300,5 @@ extension Notification.Name {
     static let appReload = Notification.Name("appReload")
     static let appBackups = Notification.Name("appBackups")
     static let appNewPreset = Notification.Name("appNewPreset")
+    static let appAssistant = Notification.Name("appAssistant")
 }
