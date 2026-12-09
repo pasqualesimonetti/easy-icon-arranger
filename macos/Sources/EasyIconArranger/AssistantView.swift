@@ -85,6 +85,8 @@ struct SettingsView: View {
     @State private var model = ""
     @State private var hasKey = false
     @State private var keyError: String?
+    @State private var checking = false
+    @State private var check: (ok: Bool, text: String)?
 
     private var provider: AIProvider { AIProvider(rawValue: providerRaw) ?? .apple }
 
@@ -99,12 +101,16 @@ struct SettingsView: View {
                         VStack(alignment: .trailing, spacing: 6) {
                             SecureField(L("set.ai.key"), text: $key, prompt: Text(hasKey ? "••••••••" : ""))
                                 .labelsHidden()
+                                .onSubmit { saveKey(cloud) }
                             HStack {
-                                Text(hasKey ? L("set.ai.key.saved") : L("set.ai.key.none"))
+                                Label(hasKey ? L("set.ai.key.saved") : L("set.ai.key.none"),
+                                      systemImage: hasKey ? "checkmark.circle.fill" : "key")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(hasKey ? Color.green : Color.secondary)
                                 Spacer()
                                 if hasKey {
+                                    Button(L("set.ai.key.check")) { checkKey(cloud) }
+                                        .disabled(checking)
                                     Button(L("set.ai.key.remove"), role: .destructive) {
                                         Keychain.delete(cloud.rawValue)
                                         refresh()
@@ -115,6 +121,19 @@ struct SettingsView: View {
                             }
                             if let keyError {
                                 Text(keyError).font(.caption).foregroundStyle(.red)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if checking {
+                                HStack(spacing: 6) {
+                                    ProgressView().controlSize(.small)
+                                    Text(L("set.ai.key.checking")).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } else if let check {
+                                Text(check.text)
+                                    .font(.caption)
+                                    .foregroundStyle(check.ok ? Color.green : Color.red)
+                                    .multilineTextAlignment(.trailing)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -151,17 +170,54 @@ struct SettingsView: View {
     private func refresh() {
         key = ""
         keyError = nil
+        check = nil
         guard let cloud = provider.cloud else { return }
-        hasKey = Keychain.has(cloud.rawValue)
+        switch Keychain.state(cloud.rawValue) {
+        case .saved:
+            hasKey = true
+        case .none:
+            hasKey = false
+        case .unreadable(let status):
+            hasKey = false
+            keyError = L("set.ai.key.unreadable", Keychain.describe(status))
+        }
         model = UserDefaults.standard.string(forKey: AIProvider.modelKey(cloud)) ?? ""
     }
 
     private func saveKey(_ cloud: CloudProvider) {
-        let status = Keychain.write(key.trimmingCharacters(in: .whitespacesAndNewlines), for: cloud.rawValue)
-        if status == errSecSuccess {
-            refresh()
-        } else {
-            keyError = L("set.ai.key.error", status)
+        let value = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        let status = Keychain.write(value, for: cloud.rawValue)
+        guard status == errSecSuccess else {
+            keyError = L("set.ai.key.error", Keychain.describe(status))
+            return
+        }
+        // read it back, so that a key the Keychain did not really keep shows up now
+        guard Keychain.read(cloud.rawValue) == value else {
+            keyError = L("set.ai.key.error", Keychain.describe(errSecItemNotFound))
+            return
+        }
+        refresh()
+        checkKey(cloud)
+    }
+
+    /// Asks the provider whether it accepts the saved key and knows the model.
+    private func checkKey(_ cloud: CloudProvider) {
+        guard let saved = Keychain.read(cloud.rawValue) else {
+            hasKey = false
+            return
+        }
+        let model = model.trimmingCharacters(in: .whitespaces).isEmpty ? cloud.defaultModel : model.trimmingCharacters(in: .whitespaces)
+        checking = true
+        check = nil
+        Task {
+            do {
+                try await cloud.check(key: saved, model: model)
+                check = (true, L("set.ai.key.valid", cloud.displayName, model))
+            } catch {
+                check = (false, AppStore.message(error, AIProvider(rawValue: cloud.rawValue) ?? .apple))
+            }
+            checking = false
         }
     }
 }

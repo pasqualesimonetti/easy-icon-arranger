@@ -178,6 +178,17 @@ private func allIcons(_ a: Arrangement) -> [String] {
     #expect(old.value(forHTTPHeaderField: "anthropic-beta") == nil)
 }
 
+@Test func keyChecksReadTheModel() {
+    let g = CloudProvider.gemini.checkRequest(key: "k", model: " ")
+    #expect(g.httpMethod == "GET")
+    #expect(g.url!.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash")
+    #expect(g.value(forHTTPHeaderField: "x-goog-api-key") == "k")
+    let a = CloudProvider.anthropic.checkRequest(key: "k", model: "claude-sonnet-5-5")
+    #expect(a.url!.absoluteString == "https://api.anthropic.com/v1/models/claude-sonnet-5-5")
+    #expect(a.value(forHTTPHeaderField: "x-api-key") == "k")
+    #expect(CloudProvider.openai.checkRequest(key: "k", model: "").value(forHTTPHeaderField: "Authorization") == "Bearer k")
+}
+
 @Test func providerRepliesAreRead() throws {
     let plan = #"{\"summary\":\"s\",\"dock\":[],\"pages\":[],\"folders\":[]}"#
     let anthropic = Data(#"{"stop_reason":"end_turn","content":[{"type":"thinking","thinking":""},{"type":"text","text":"\#(plan)"}]}"#.utf8)

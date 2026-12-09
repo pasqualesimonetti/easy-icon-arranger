@@ -33,26 +33,60 @@ enum Keychain {
     }
 
     static func read(_ account: String) -> String? {
+        if case .saved(let key) = state(account) { return key }
+        return nil
+    }
+
+    /// What the Keychain holds for an account. The app is not signed with a
+    /// Developer ID, so macOS ties the key to one build: after an update it
+    /// asks the user to allow access, and a refusal leaves the key unreadable.
+    enum State {
+        case none
+        case saved(String)
+        case unreadable(OSStatus)
+    }
+
+    static func state(_ account: String) -> State {
         var q = query(account)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        let status = SecItemCopyMatching(q as CFDictionary, &out)
+        switch status {
+        case errSecSuccess:
+            guard let data = out as? Data, let s = String(data: data, encoding: .utf8), !s.isEmpty else { return .none }
+            return .saved(s)
+        case errSecItemNotFound:
+            return .none
+        default:
+            return .unreadable(status)
+        }
     }
 
-    static func has(_ account: String) -> Bool { read(account)?.isEmpty == false }
+    static func has(_ account: String) -> Bool { read(account) != nil }
+
+    /// A readable text for a Keychain status.
+    static func describe(_ status: OSStatus) -> String {
+        let text = SecCopyErrorMessageString(status, nil) as String? ?? ""
+        return text.isEmpty ? "\(status)" : "\(text) (\(status))"
+    }
 
     /// Returns the Keychain status (errSecSuccess when stored).
     @discardableResult
     static func write(_ value: String, for account: String) -> OSStatus {
         let data = Data(value.utf8)
-        let status = SecItemUpdate(query(account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        guard status == errSecItemNotFound else { return status }
+        var status = SecItemUpdate(query(account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return status }
+        if status != errSecItemNotFound {
+            // a key from an earlier build that this build may not change:
+            // replace it with a new one
+            SecItemDelete(query(account) as CFDictionary)
+        }
         var q = query(account)
         q[kSecValueData as String] = data
         q[kSecAttrLabel as String] = "Easy Icon Arranger: API key"
-        return SecItemAdd(q as CFDictionary, nil)
+        status = SecItemAdd(q as CFDictionary, nil)
+        return status
     }
 
     static func delete(_ account: String) {
@@ -198,7 +232,12 @@ extension AppStore {
             let edits = try await AppleModel.edits(system: system, user: user, unavailable: unavailable)
             return edits.plan(from: layout, icons: icons)
         }
-        guard let key = Keychain.read(cloud.rawValue), !key.isEmpty else { throw AgentError.missingKey }
+        let key: String
+        switch Keychain.state(cloud.rawValue) {
+        case .saved(let k): key = k
+        case .none: throw AgentError.missingKey
+        case .unreadable(let status): throw AgentError.unavailable(L("set.ai.key.unreadable", Keychain.describe(status)))
+        }
         return try await cloud.plan(key: key, model: model, system: system, user: user)
     }
 
@@ -224,7 +263,7 @@ extension AppStore {
         aiRequest = ""
     }
 
-    private static func message(_ error: Error, _ provider: AIProvider) -> String {
+    static func message(_ error: Error, _ provider: AIProvider) -> String {
         guard let e = error as? AgentError else { return L("ai.err.network", error.localizedDescription) }
         switch e {
         case .missingKey: return L("ai.err.missingKey", provider.displayName)

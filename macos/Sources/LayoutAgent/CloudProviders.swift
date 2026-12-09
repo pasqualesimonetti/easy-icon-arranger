@@ -83,6 +83,46 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         return req
     }
 
+    /// A cheap request that checks the key and the model without generating
+    /// anything: it reads the model's description from the provider.
+    public func checkRequest(key: String, model: String) -> URLRequest {
+        let model = model.trimmingCharacters(in: .whitespaces).isEmpty ? defaultModel : model.trimmingCharacters(in: .whitespaces)
+        let name = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+        var req: URLRequest
+        switch self {
+        case .anthropic:
+            req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/models/\(name)")!)
+            req.setValue(key, forHTTPHeaderField: "x-api-key")
+            req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
+        case .openai:
+            req = URLRequest(url: URL(string: "https://api.openai.com/v1/models/\(name)")!)
+            req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        case .gemini:
+            req = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(name)")!)
+            req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+        }
+        req.timeoutInterval = 30
+        return req
+    }
+
+    /// Checks that the provider accepts the key and knows the model.
+    public func check(key: String, model: String, session: URLSession = .shared) async throws {
+        guard !key.trimmingCharacters(in: .whitespaces).isEmpty else { throw AgentError.missingKey }
+        let data: Data, resp: URLResponse
+        do {
+            (data, resp) = try await session.data(for: checkRequest(key: key, model: model))
+        } catch {
+            throw AgentError.network(error.localizedDescription)
+        }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let err = obj?["error"] as? [String: Any]
+            let msg = err?["message"] as? String ?? String(decoding: data.prefix(300), as: UTF8.self)
+            throw AgentError.http(status, msg)
+        }
+    }
+
     /// The model's text from a reply, or the reason there is none.
     public func text(from data: Data, status: Int) throws -> String {
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
