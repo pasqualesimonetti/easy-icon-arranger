@@ -48,7 +48,20 @@ for s in 16 32 128 256 512; do
   sips -z $((s * 2)) $((s * 2)) assets/appicon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
-codesign --force --sign - --timestamp=none "$APP"
+# Sign with the maker's own certificate when it is on this Mac, so that every
+# build has the same identity and macOS lets it read the API keys it saved
+# before (see CONTRIBUTING.md); otherwise sign ad hoc.
+SIGN_KEYCHAIN="${EIA_SIGN_KEYCHAIN:-$HOME/Library/Keychains/easy-icon-arranger-signing.keychain-db}"
+SIGN_PASS="${EIA_SIGN_PASS_FILE:-$HOME/.config/easy-icon-arranger/signing.pass}"
+SIGN_ID="${EIA_SIGN_IDENTITY:-Easy Icon Arranger Signing}"
+if [ -f "$SIGN_KEYCHAIN" ] && [ -f "$SIGN_PASS" ]; then
+  security unlock-keychain -p "$(cat "$SIGN_PASS")" "$SIGN_KEYCHAIN"
+  codesign --force --sign "$SIGN_ID" --keychain "$SIGN_KEYCHAIN" --timestamp=none "$APP"
+  echo "   signed with \"$SIGN_ID\""
+else
+  codesign --force --sign - --timestamp=none "$APP"
+  echo "   signed ad hoc (no signing certificate found)"
+fi
 
 echo "4/4 Done: $APP ($(du -sh "$APP" | cut -f1))"
 if [ "${1:-}" = "--install" ]; then

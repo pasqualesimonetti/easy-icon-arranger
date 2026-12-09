@@ -29,6 +29,21 @@ Guidelines:
 - New interface strings go in `macos/Localization/en.json`. Other languages fall back to English until translated
 - Use plain, short commit messages in English
 
+## Code signing
+
+`scripts/build.sh` signs the app with a code signing certificate when it finds
+one, and ad hoc otherwise. A stable signature matters for the AI assistant:
+macOS lets a new build read the API keys in the Keychain only if it has the same
+identity as the build that saved them. With ad hoc signing every build is a
+different app, and macOS asks for the Mac password again.
+
+The script looks for a keychain at
+`~/Library/Keychains/easy-icon-arranger-signing.keychain-db`, unlocked with the
+password in `~/.config/easy-icon-arranger/signing.pass`, holding the identity
+"Easy Icon Arranger Signing". Override them with `EIA_SIGN_KEYCHAIN`,
+`EIA_SIGN_PASS_FILE` and `EIA_SIGN_IDENTITY`. A self-signed certificate made for
+code signing is enough; keep it and its private key out of the repository.
+
 ## Translations
 
 The interface is available in the 24 official languages of the European

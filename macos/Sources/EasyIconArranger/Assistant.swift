@@ -24,7 +24,11 @@ enum AIProvider: String, CaseIterable, Identifiable, Sendable {
 
 /// API keys live in the login Keychain, one item per provider.
 enum Keychain {
-    static let service = "com.pasqualesimonetti.easyiconarranger.ai"
+    // Since 1.2.1 the app is signed with a stable certificate, so macOS lets
+    // every later build read the keys without asking. Keys saved by 1.2.0
+    // (signed ad hoc, readable only after a password prompt) are left alone
+    // under the old name: the user enters the key once more.
+    static let service = "com.pasqualesimonetti.easyiconarranger.apikey"
 
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -90,7 +94,12 @@ enum Keychain {
     }
 
     static func delete(_ account: String) {
-        SecItemDelete(query(account) as CFDictionary)
+        let status = SecItemDelete(query(account) as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound {
+            // an item made by an earlier build can be changed but not deleted:
+            // empty it, which reads as no key
+            SecItemUpdate(query(account) as CFDictionary, [kSecValueData as String: Data()] as CFDictionary)
+        }
     }
 }
 
