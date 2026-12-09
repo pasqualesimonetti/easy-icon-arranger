@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Salvat. iOS a ajustat unele detalii: verificați rezultatul.",
   "toast.selectApps": "Selectați cel puțin o aplicație (dosarele și widgeturile nu pot fi într-un dosar).",
   "toast.skipped": "Nu se pot muta acolo: {0}",
-  "toast.ungrouped": "Dosarul a fost degrupat."
+  "toast.ungrouped": "Dosarul a fost degrupat.",
+  "view.wallpaper": "Afișează imaginea de fundal"
 }

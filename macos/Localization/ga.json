@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Sábháilte. Choigeartaigh iOS roinnt sonraí: seiceáil an toradh.",
   "toast.selectApps": "Roghnaigh aip amháin ar a laghad (ní féidir fillteáin ná giuirléidí a chur i bhfillteán).",
   "toast.skipped": "Ní féidir iad a bhogadh ansin: {0}",
-  "toast.ungrouped": "Díghrúpáladh an fillteán."
+  "toast.ungrouped": "Díghrúpáladh an fillteán.",
+  "view.wallpaper": "Taispeáin cúlbhrat"
 }

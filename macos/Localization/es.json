@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Guardado. iOS ajustó algunos detalles: revisa el resultado.",
   "toast.selectApps": "Selecciona al menos una app (las carpetas y los widgets no pueden ir en una carpeta).",
   "toast.skipped": "No se puede mover ahí: {0}",
-  "toast.ungrouped": "Carpeta desagrupada."
+  "toast.ungrouped": "Carpeta desagrupada.",
+  "view.wallpaper": "Mostrar fondo de pantalla"
 }

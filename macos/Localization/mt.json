@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Salvat. iOS biddel xi dettalji: iċċekkja r-riżultat.",
   "toast.selectApps": "Agħżel mill-inqas app waħda (folders u widgets ma jistgħux ikunu ġo folder).",
   "toast.skipped": "Ma jistgħux jiċċaqalqu hemm: {0}",
-  "toast.ungrouped": "Il-folder ġie mifrud."
+  "toast.ungrouped": "Il-folder ġie mifrud.",
+  "view.wallpaper": "Uri l-wallpaper"
 }

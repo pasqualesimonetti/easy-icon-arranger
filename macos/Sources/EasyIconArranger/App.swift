@@ -6,9 +6,10 @@ import SwiftUI
 struct HomeManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = AppStore()
+    @AppStorage(Wallpaper.key) private var showWallpaper = true
 
     init() {
-        UserDefaults.standard.register(defaults: [L10n.languageKey: L10n.system])
+        UserDefaults.standard.register(defaults: [L10n.languageKey: L10n.system, Wallpaper.key: true])
     }
 
     var body: some Scene {
@@ -42,6 +43,10 @@ struct HomeManagerApp: App {
                     .keyboardShortcut("b", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .toolbar) {
+                Toggle(L("view.wallpaper"), isOn: $showWallpaper)
+                Divider()
+            }
             CommandMenu(L("preset.title")) {
                 // the first nine presets switch with Option-Command-1...9
                 ForEach(Array(store.presets.prefix(9).enumerated()), id: \.element.id) { i, p in

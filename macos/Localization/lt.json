@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Įrašyta. iOS pakoregavo kai kurias detales: patikrinkite rezultatą.",
   "toast.selectApps": "Pasirinkite bent vieną programą (aplankai ir valdikliai negali būti aplanke).",
   "toast.skipped": "Ten perkelti negalima: {0}",
-  "toast.ungrouped": "Aplankas išgrupuotas."
+  "toast.ungrouped": "Aplankas išgrupuotas.",
+  "view.wallpaper": "Rodyti ekrano foną"
 }

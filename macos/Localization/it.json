@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Salvato. iOS ha adattato alcuni dettagli: controlla il risultato.",
   "toast.selectApps": "Seleziona almeno un'app (cartelle e widget non possono stare in una cartella).",
   "toast.skipped": "Non spostabili qui: {0}",
-  "toast.ungrouped": "Cartella sciolta."
+  "toast.ungrouped": "Cartella sciolta.",
+  "view.wallpaper": "Mostra sfondo"
 }

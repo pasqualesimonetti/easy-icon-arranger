@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Saved. iOS adjusted some details: please check the result.",
   "toast.selectApps": "Select at least one app (folders and widgets cannot go in a folder).",
   "toast.skipped": "Not movable there: {0}",
-  "toast.ungrouped": "Folder ungrouped."
+  "toast.ungrouped": "Folder ungrouped.",
+  "view.wallpaper": "Show Wallpaper"
 }

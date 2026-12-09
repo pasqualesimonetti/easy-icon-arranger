@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Zachowano. iOS dostosował niektóre szczegóły: sprawdź wynik.",
   "toast.selectApps": "Zaznacz co najmniej jedną aplikację (foldery i widżety nie mogą być w folderze).",
   "toast.skipped": "Nie można tam przenieść: {0}",
-  "toast.ungrouped": "Folder rozgrupowany."
+  "toast.ungrouped": "Folder rozgrupowany.",
+  "view.wallpaper": "Pokaż tapetę"
 }

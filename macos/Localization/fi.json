@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Tallennettu. iOS muutti joitakin yksityiskohtia: tarkista tulos.",
   "toast.selectApps": "Valitse vähintään yksi appi (kansiot ja widgetit eivät voi olla kansiossa).",
   "toast.skipped": "Ei voi siirtää sinne: {0}",
-  "toast.ungrouped": "Kansio purettu."
+  "toast.ungrouped": "Kansio purettu.",
+  "view.wallpaper": "Näytä taustakuva"
 }

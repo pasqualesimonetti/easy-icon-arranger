@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Uloženo. iOS upravil některé detaily: zkontrolujte výsledek.",
   "toast.selectApps": "Vyberte alespoň jednu aplikaci (složky a widgety nemohou být ve složce).",
   "toast.skipped": "Sem nelze přesunout: {0}",
-  "toast.ungrouped": "Složka rozdělena."
+  "toast.ungrouped": "Složka rozdělena.",
+  "view.wallpaper": "Zobrazit tapetu"
 }

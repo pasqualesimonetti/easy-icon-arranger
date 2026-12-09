@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Bewaard. iOS heeft enkele details aangepast: controleer het resultaat.",
   "toast.selectApps": "Selecteer minstens één app (mappen en widgets kunnen niet in een map).",
   "toast.skipped": "Daar niet te verplaatsen: {0}",
-  "toast.ungrouped": "Groep opgeheven."
+  "toast.ungrouped": "Groep opgeheven.",
+  "view.wallpaper": "Toon achtergrond"
 }

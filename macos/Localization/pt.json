@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Gravado. O iOS ajustou alguns detalhes: verifique o resultado.",
   "toast.selectApps": "Selecione pelo menos uma app (pastas e widgets não podem ficar dentro de uma pasta).",
   "toast.skipped": "Não é possível mover para aí: {0}",
-  "toast.ungrouped": "Pasta desagrupada."
+  "toast.ungrouped": "Pasta desagrupada.",
+  "view.wallpaper": "Mostrar papel de parede"
 }

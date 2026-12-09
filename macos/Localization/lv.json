@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Saglabāts. iOS pielāgoja dažas detaļas: pārbaudiet rezultātu.",
   "toast.selectApps": "Atlasiet vismaz vienu lietotni (mapes un logrīki nevar atrasties mapē).",
   "toast.skipped": "Nevar pārvietot uz turieni: {0}",
-  "toast.ungrouped": "Mape atgrupēta."
+  "toast.ungrouped": "Mape atgrupēta.",
+  "view.wallpaper": "Rādīt fona attēlu"
 }

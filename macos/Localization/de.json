@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Gesichert. iOS hat einige Details angepasst: Bitte prüfe das Ergebnis.",
   "toast.selectApps": "Wähle mindestens eine App aus (Ordner und Widgets können nicht in einen Ordner).",
   "toast.skipped": "Dorthin nicht bewegbar: {0}",
-  "toast.ungrouped": "Ordner aufgelöst."
+  "toast.ungrouped": "Ordner aufgelöst.",
+  "view.wallpaper": "Hintergrundbild anzeigen"
 }

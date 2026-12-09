@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Enregistré. iOS a ajusté certains détails : vérifiez le résultat.",
   "toast.selectApps": "Sélectionnez au moins une app (les dossiers et widgets ne peuvent pas aller dans un dossier).",
   "toast.skipped": "Impossible à déplacer ici : {0}",
-  "toast.ungrouped": "Dossier dissocié."
+  "toast.ungrouped": "Dossier dissocié.",
+  "view.wallpaper": "Afficher le fond d'écran"
 }

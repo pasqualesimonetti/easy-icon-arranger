@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Salvestatud. iOS kohandas mõnda üksikasja: kontrolli tulemust.",
   "toast.selectApps": "Vali vähemalt üks rakendus (kaustad ja vidinad ei saa olla kaustas).",
   "toast.skipped": "Ei saa sinna teisaldada: {0}",
-  "toast.ungrouped": "Kausta rühmitus tühistati."
+  "toast.ungrouped": "Kausta rühmitus tühistati.",
+  "view.wallpaper": "Näita taustapilti"
 }

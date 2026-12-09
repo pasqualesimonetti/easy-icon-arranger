@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Sparat. iOS justerade några detaljer: kontrollera resultatet.",
   "toast.selectApps": "Markera minst en app (mappar och widgetar kan inte ligga i en mapp).",
   "toast.skipped": "Kan inte flyttas dit: {0}",
-  "toast.ungrouped": "Mappen har delats upp."
+  "toast.ungrouped": "Mappen har delats upp.",
+  "view.wallpaper": "Visa bakgrundsbild"
 }

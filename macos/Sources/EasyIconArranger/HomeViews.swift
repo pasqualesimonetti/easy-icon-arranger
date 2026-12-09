@@ -25,12 +25,15 @@ struct HomeScreenView: View {
 
 struct PageCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(Wallpaper.key) private var showWallpaper = true
     let index: Int
 
     var body: some View {
         let page = store.model.pages[index]
         let used = store.pageSlots(page)
         let over = used > store.pageCap
+        let onWallpaper = showWallpaper
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(L("page.title", index + 1)).font(.headline)
@@ -56,7 +59,15 @@ struct PageCard: View {
             IconGrid(zone: .page(index), ids: page, columns: store.metrics.columns, rows: store.metrics.rows)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 30, style: .continuous))
+        // on the wallpaper, light labels as on the iPhone
+        .environment(\.colorScheme, onWallpaper ? .dark : scheme)
+        .background {
+            if onWallpaper {
+                WallpaperBackground().clipShape(.rect(cornerRadius: 30, style: .continuous))
+            } else {
+                RoundedRectangle(cornerRadius: 30, style: .continuous).fill(.background.secondary)
+            }
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 30, style: .continuous)
                 .strokeBorder(over ? Color.red : Color.primary.opacity(0.08), lineWidth: over ? 2 : 1)

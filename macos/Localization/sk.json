@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Uložené. iOS upravil niektoré detaily: skontrolujte výsledok.",
   "toast.selectApps": "Vyberte aspoň jednu aplikáciu (priečinky a widgety nemôžu byť v priečinku).",
   "toast.skipped": "Sem sa nedá presunúť: {0}",
-  "toast.ungrouped": "Priečinok rozdelený."
+  "toast.ungrouped": "Priečinok rozdelený.",
+  "view.wallpaper": "Zobraziť tapetu"
 }

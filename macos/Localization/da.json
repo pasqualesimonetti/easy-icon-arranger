@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Gemt. iOS justerede nogle detaljer: kontroller resultatet.",
   "toast.selectApps": "Vælg mindst én app (mapper og widgets kan ikke ligge i en mappe).",
   "toast.skipped": "Kan ikke flyttes dertil: {0}",
-  "toast.ungrouped": "Mappen er opløst."
+  "toast.ungrouped": "Mappen er opløst.",
+  "view.wallpaper": "Vis baggrund"
 }

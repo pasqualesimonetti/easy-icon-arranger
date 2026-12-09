@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Shranjeno. iOS je prilagodil nekaj podrobnosti: preverite rezultat.",
   "toast.selectApps": "Izberite vsaj eno aplikacijo (mape in pripomočki ne morejo biti v mapi).",
   "toast.skipped": "Tja ni mogoče premakniti: {0}",
-  "toast.ungrouped": "Mapa razdružena."
+  "toast.ungrouped": "Mapa razdružena.",
+  "view.wallpaper": "Prikaži ozadje"
 }

@@ -170,5 +170,6 @@
   "toast.savedAdjusted": "Mentve. Az iOS módosított néhány részletet: ellenőrizze az eredményt.",
   "toast.selectApps": "Jelöljön ki legalább egy appot (mappa és widget nem kerülhet mappába).",
   "toast.skipped": "Ide nem helyezhető át: {0}",
-  "toast.ungrouped": "Mappa szétbontva."
+  "toast.ungrouped": "Mappa szétbontva.",
+  "view.wallpaper": "Háttérkép megjelenítése"
 }
