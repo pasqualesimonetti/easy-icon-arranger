@@ -101,6 +101,7 @@ struct SettingsView: View {
                         VStack(alignment: .trailing, spacing: 6) {
                             SecureField(L("set.ai.key"), text: $key, prompt: Text(hasKey ? "••••••••" : ""))
                                 .labelsHidden()
+                                .frame(maxWidth: .infinity)
                                 .onSubmit { saveKey(cloud) }
                             HStack {
                                 Label(hasKey ? L("set.ai.key.saved") : L("set.ai.key.none"),
