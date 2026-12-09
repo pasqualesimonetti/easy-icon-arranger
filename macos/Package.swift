@@ -11,9 +11,12 @@ let package = Package(
     platforms: [.macOS(.v26)],
     targets: [
         .systemLibrary(name: "CEIA", path: "Sources/CEIA"),
+        // Pure logic of the layout presets, tested by `swift test`.
+        .target(name: "LayoutPresets", swiftSettings: [.swiftLanguageMode(.v6)]),
+        .testTarget(name: "LayoutPresetsTests", dependencies: ["LayoutPresets"]),
         .executableTarget(
             name: "EasyIconArranger",
-            dependencies: ["CEIA"],
+            dependencies: ["CEIA", "LayoutPresets"],
             swiftSettings: [.swiftLanguageMode(.v6)],
             linkerSettings: [
                 .unsafeFlags(["-L", vendor]),

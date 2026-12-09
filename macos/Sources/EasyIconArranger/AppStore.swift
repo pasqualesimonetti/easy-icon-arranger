@@ -1,4 +1,5 @@
 import Foundation
+import LayoutPresets
 import Observation
 
 /// Where an icon lives: Dock, a Home Screen page or a page of a folder.
@@ -22,6 +23,12 @@ struct HomeModel: Equatable, Sendable {
 
 enum SaveOutcome { case ok, stale, changed, failed }
 
+/// One undo step: the layout and the preset that was active with it.
+struct Snapshot: Equatable {
+    var model: HomeModel
+    var preset: UUID?
+}
+
 @MainActor
 @Observable
 final class AppStore {
@@ -35,7 +42,7 @@ final class AppStore {
     var items: [String: Item] = [:]
     var model = HomeModel()
     private(set) var base = HomeModel()
-    private(set) var undoStack: [HomeModel] = []
+    private(set) var undoStack: [Snapshot] = []
     var selected: Set<String> = []
     var openFolder: String?
     var search = ""
@@ -46,6 +53,12 @@ final class AppStore {
     var dragging: String?
     var hoverFolder: String?
     var insertHint: (id: String, after: Bool)?
+
+    // layout presets (see Presets.swift)
+    var presets: [Preset] = []
+    var activePreset: UUID?
+    @ObservationIgnored var presetLibrary = PresetLibrary()
+    @ObservationIgnored var presetWrite: Task<Void, Never>?
 
     private var sig = ""
     private var newFolderN = 0
@@ -157,7 +170,7 @@ final class AppStore {
         }
     }
 
-    private func cleanFolders() {
+    func cleanFolders() {
         for fid in model.folders.keys {
             let pages = model.folders[fid]!.pages.enumerated().filter { !$0.element.isEmpty || $0.offset == 0 }.map(\.element)
             model.folders[fid]!.pages = pages
@@ -165,7 +178,7 @@ final class AppStore {
     }
 
     /// As on the iPhone: a full page pushes its last icons to the next page.
-    private func reflowHome(from start: Int) {
+    func reflowHome(from start: Int) {
         var i = max(0, start)
         while i < model.pages.count {
             while model.pages[i].count > 1 && pageSlots(model.pages[i]) > pageCap {
@@ -226,18 +239,27 @@ final class AppStore {
     // MARK: edits (each one is a single undo step)
 
     func mutate(_ body: () -> Void) {
-        let before = model
+        let before = Snapshot(model: model, preset: activePreset)
         body()
-        if model != before {
-            undoStack.append(before)
-            if undoStack.count > 200 { undoStack.removeFirst() }
-        }
+        record(before)
+    }
+
+    /// Adds an undo step if something changed, and keeps the active preset
+    /// in step with the layout.
+    func record(_ before: Snapshot) {
+        guard model != before.model || activePreset != before.preset else { return }
+        undoStack.append(before)
+        if undoStack.count > 200 { undoStack.removeFirst() }
+        layoutEdited()
     }
 
     func undo() {
         guard let prev = undoStack.popLast() else { return }
-        model = prev
+        model = prev.model
+        activePreset = presets.contains { $0.id == prev.preset } ? prev.preset : nil
         if let f = openFolder, model.folders[f] == nil { openFolder = nil }
+        layoutEdited()
+        persistPresets()
     }
 
     /// Can `id` be dropped into `zone`?
@@ -388,14 +410,15 @@ final class AppStore {
     }
 
     /// Renames without an undo step per keystroke; `commitRename` records one.
-    private var renameBase: HomeModel?
+    private var renameBase: Snapshot?
     func renameFolder(_ fid: String, to name: String) {
-        if renameBase == nil { renameBase = model }
+        if renameBase == nil { renameBase = Snapshot(model: model, preset: activePreset) }
         model.folders[fid]?.name = String(name.prefix(60))
+        layoutEdited()
     }
 
     func commitRename() {
-        if let b = renameBase, b != model { undoStack.append(b) }
+        if let b = renameBase, b.model != model { undoStack.append(b) }
         renameBase = nil
     }
 
@@ -424,6 +447,7 @@ final class AppStore {
         selected = []
         openFolder = nil
         phase = .ready
+        loadPresets()
     }
 
     func connect() async {
@@ -461,7 +485,9 @@ final class AppStore {
             let res = try await Engine.save(Payload(dock: model.dock, pages: model.pages, folders: model.folders, sig: sig, force: force))
             if res.conflict == "stale" { return .stale }
             if res.conflict == "changed" { return .changed }
+            let active = activePreset
             if let v = res.layout { load(v) }
+            keepActivePreset(active)
             show(res.verified ? L("toast.saved") : L("toast.savedAdjusted"))
             return .ok
         } catch let e as EngineError {

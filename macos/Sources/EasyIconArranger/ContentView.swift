@@ -1,3 +1,4 @@
+import LayoutPresets
 import SwiftUI
 
 struct ContentView: View {
@@ -11,6 +12,11 @@ struct ContentView: View {
     @State private var folderName = ""
     @State private var conflict: SaveOutcome?
     @State private var showError = false
+    @State private var presetEdit: PresetEdit?
+    @State private var presetName = ""
+    @State private var presetToDelete: Preset?
+
+    private enum PresetEdit: Equatable { case create, rename(UUID) }
 
     var body: some View {
         @Bindable var store = store
@@ -45,6 +51,20 @@ struct ContentView: View {
                 Button(L("dlg.cancel"), role: .cancel) {}
                 Button(L("dlg.ok")) { store.newFolderFromSelection(name: folderName) }.keyboardShortcut(.defaultAction)
             }
+            .alert(presetEdit == .create ? L("preset.new.title") : L("preset.rename.title"),
+                   isPresented: Binding(get: { presetEdit != nil }, set: { if !$0 { presetEdit = nil } })) {
+                TextField(L("preset.name"), text: $presetName)
+                Button(L("dlg.cancel"), role: .cancel) {}
+                Button(L("dlg.ok")) { commitPresetName() }.keyboardShortcut(.defaultAction)
+            } message: {
+                if presetEdit == .create { Text(L("preset.new.body")) }
+            }
+            .alert(L("preset.delete.title", presetToDelete?.name ?? ""),
+                   isPresented: Binding(get: { presetToDelete != nil }, set: { if !$0 { presetToDelete = nil } }),
+                   presenting: presetToDelete) { p in
+                Button(L("dlg.cancel"), role: .cancel) {}
+                Button(L("preset.delete.confirm"), role: .destructive) { store.deletePreset(p.id) }
+            } message: { _ in Text(L("preset.delete.body")) }
             .alert(L("err.title"), isPresented: $showError) {
                 Button(L("dlg.ok"), role: .cancel) {}
             } message: { Text(store.errorText) }
@@ -53,6 +73,7 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .appSave)) { _ in requestSave() }
             .onReceive(NotificationCenter.default.publisher(for: .appReload)) { _ in requestReload() }
             .onReceive(NotificationCenter.default.publisher(for: .appBackups)) { _ in showBackups = true }
+            .onReceive(NotificationCenter.default.publisher(for: .appNewPreset)) { _ in startPreset(.create) }
             .onExitCommand { escape() }
             .task { if store.phase == .connecting && store.info == nil { await store.connect() } }
             .id(language) // re-render every string when the language changes
@@ -113,6 +134,7 @@ struct ContentView: View {
                 .fixedSize()
                 .padding(.horizontal, 12)
         }
+        ToolbarItem(placement: .primaryAction) { presetMenu }
         ToolbarItem(placement: .primaryAction) {
             Menu {
                 Picker(L("tb.appearance"), selection: $appearance) {
@@ -162,6 +184,54 @@ struct ContentView: View {
                 .disabled(!store.dirty || !store.problems.isEmpty || store.busy)
                 .help(store.problems.isEmpty ? L("tb.save") + " (⌘S)" : store.problems.joined(separator: "\n"))
         }
+    }
+
+    /// Quick switch between presets, plus create, rename and delete.
+    private var presetMenu: some View {
+        Menu {
+            if store.presets.isEmpty {
+                Text(L("preset.none"))
+            } else {
+                Picker(L("preset.title"), selection: Binding(get: { store.activePreset },
+                                                            set: { if let id = $0 { store.applyPreset(id) } })) {
+                    ForEach(store.presets) { p in Text(p.name).tag(Optional(p.id)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                Text(L("preset.hint"))
+            }
+            Divider()
+            Button(L("preset.new")) { startPreset(.create) }
+            Button(L("preset.rename")) { if let id = store.activePreset { startPreset(.rename(id)) } }
+                .disabled(store.activePreset == nil)
+            Button(L("preset.delete"), role: .destructive) {
+                presetToDelete = store.presets.first { $0.id == store.activePreset }
+            }
+            .disabled(store.activePreset == nil)
+        } label: {
+            Label(store.activePresetName ?? L("preset.title"), systemImage: "square.stack.3d.up")
+                .labelStyle(.titleAndIcon)
+        }
+        .disabled(store.phase != .ready)
+        .help(L("preset.help"))
+    }
+
+    private func startPreset(_ edit: PresetEdit) {
+        guard store.phase == .ready else { return }
+        switch edit {
+        case .create: presetName = store.defaultPresetName
+        case .rename(let id): presetName = store.presets.first { $0.id == id }?.name ?? ""
+        }
+        presetEdit = edit
+    }
+
+    private func commitPresetName() {
+        switch presetEdit {
+        case .create: store.createPreset(named: presetName)
+        case .rename(let id): store.renamePreset(id, to: presetName)
+        case nil: break
+        }
+        presetEdit = nil
     }
 
     private var subtitle: String {
@@ -219,4 +289,5 @@ extension Notification.Name {
     static let appSave = Notification.Name("appSave")
     static let appReload = Notification.Name("appReload")
     static let appBackups = Notification.Name("appBackups")
+    static let appNewPreset = Notification.Name("appNewPreset")
 }

@@ -1,4 +1,5 @@
 import AppKit
+import LayoutPresets
 import SwiftUI
 
 @main
@@ -41,6 +42,17 @@ struct HomeManagerApp: App {
                     .keyboardShortcut("b", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .newItem) {}
+            CommandMenu(L("preset.title")) {
+                // the first nine presets switch with Option-Command-1...9
+                ForEach(Array(store.presets.prefix(9).enumerated()), id: \.element.id) { i, p in
+                    Toggle(p.name, isOn: Binding(get: { store.activePreset == p.id }, set: { _ in store.applyPreset(p.id) }))
+                        .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.command, .option])
+                        .disabled(store.phase != .ready)
+                }
+                if !store.presets.isEmpty { Divider() }
+                Button(L("preset.new")) { NotificationCenter.default.post(name: .appNewPreset, object: nil) }
+                    .disabled(store.phase != .ready)
+            }
         }
     }
 }
@@ -67,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        store?.flushPresets()
         Engine.shutdown()
     }
 }

@@ -45,6 +45,7 @@ place and lets you put apps in any position on a page.
 - Search with highlight across pages and folders
 - Widgets and web clips are kept and placed by their real size
 - iOS-like reflow: a full page pushes its last icon to the next page
+- Layout presets: keep several arrangements and switch between them in one click (Option-Command-1 to 9); moving icons updates the active preset
 - Undo (200 steps)
 - Automatic backup before every save and every restore, with a one-click restore
 - Safe saves: the app refuses to write if the phone layout changed in the meantime, then checks the result after writing
