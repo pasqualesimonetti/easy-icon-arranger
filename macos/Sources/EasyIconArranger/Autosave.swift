@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Automatic save: when it is on, every change is written to the iPhone a
@@ -31,5 +32,53 @@ extension AppStore {
                 onConflict(outcome)
             }
         }
+    }
+}
+
+/// A floppy disk icon for the autosave switch (SF Symbols has none): an
+/// outline when autosave is off, filled when it is on. A template image, so
+/// the toolbar tints it like a symbol.
+enum FloppyIcon {
+    static func image(filled: Bool) -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            let body = NSBezierPath()
+            body.move(to: NSPoint(x: 2.5, y: 2.5))
+            body.line(to: NSPoint(x: 12.8, y: 2.5))
+            body.line(to: NSPoint(x: 15.5, y: 5.2))
+            body.line(to: NSPoint(x: 15.5, y: 15.5))
+            body.line(to: NSPoint(x: 2.5, y: 15.5))
+            body.close()
+            body.lineJoinStyle = .round
+            let shutter = NSRect(x: 5.2, y: 2.5, width: 6.6, height: 4.3)
+            let slot = NSRect(x: 9, y: 3.4, width: 1.6, height: 2.5)
+            let label = NSRect(x: 4.8, y: 9.8, width: 8.4, height: 5.7)
+            NSColor.black.set()
+            if filled {
+                let p = NSBezierPath()
+                p.append(body)
+                p.append(NSBezierPath(rect: NSRect(x: 5.4, y: 4, width: 6.4, height: 3.4)))
+                p.append(NSBezierPath(roundedRect: NSRect(x: 4.6, y: 9.6, width: 8.8, height: 4.4), xRadius: 0.8, yRadius: 0.8))
+                p.windingRule = .evenOdd
+                p.fill()
+                NSBezierPath(rect: NSRect(x: 9, y: 4, width: 1.6, height: 3.4)).fill()
+            } else {
+                body.lineWidth = 1.4
+                body.stroke()
+                let s = NSBezierPath()
+                s.move(to: NSPoint(x: shutter.minX, y: shutter.minY))
+                s.line(to: NSPoint(x: shutter.minX, y: shutter.maxY))
+                s.line(to: NSPoint(x: shutter.maxX, y: shutter.maxY))
+                s.line(to: NSPoint(x: shutter.maxX, y: shutter.minY))
+                s.lineWidth = 1.2
+                s.stroke()
+                NSBezierPath(rect: slot).fill()
+                let l = NSBezierPath(roundedRect: label.insetBy(dx: 0, dy: 0), xRadius: 0.8, yRadius: 0.8)
+                l.lineWidth = 1.2
+                l.stroke()
+            }
+            return true
+        }
+        img.isTemplate = true
+        return img
     }
 }

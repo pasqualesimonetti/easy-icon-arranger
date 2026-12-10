@@ -193,8 +193,7 @@ struct ContentView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Toggle(isOn: $autosave) {
-                Label(L("tb.autosave"), systemImage: autosave ? "arrow.triangle.2.circlepath.circle.fill"
-                                                              : "arrow.triangle.2.circlepath.circle")
+                Label { Text(L("tb.autosave")) } icon: { Image(nsImage: FloppyIcon.image(filled: autosave)) }
             }
             .toggleStyle(.button)
             .labelStyle(.iconOnly)
