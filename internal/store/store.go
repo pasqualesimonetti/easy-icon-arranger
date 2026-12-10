@@ -100,6 +100,24 @@ func (s *Store) SaveSettings(v Settings) error {
 	return os.WriteFile(s.settings, data, 0o600)
 }
 
+// Automatic saves label their backups so that only the latest are kept.
+const (
+	AutosaveLabel = "before-autosave"
+	AutosaveKeep  = 20
+)
+
+// PruneBackups keeps the newest `keep` backups with the given label and
+// removes the older ones. Backups with other labels are never touched.
+func (s *Store) PruneBackups(label string, keep int) {
+	files, _ := filepath.Glob(filepath.Join(s.Backups, "*_"+label+".plist"))
+	sort.Sort(sort.Reverse(sort.StringSlice(files)))
+	for i, f := range files {
+		if i >= keep {
+			_ = os.Remove(f)
+		}
+	}
+}
+
 // SaveBackup writes a raw layout as a binary plist.
 func (s *Store) SaveBackup(raw []any, label string) (string, error) {
 	data, err := plist.Marshal(raw, plist.BinaryFormat)

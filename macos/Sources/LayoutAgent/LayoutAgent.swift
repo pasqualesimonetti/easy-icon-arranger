@@ -102,6 +102,7 @@ public struct AgentPlan: Codable, Sendable, Equatable {
 
 public enum AgentError: Error, Equatable, Sendable {
     case missingKey
+    case missingModel
     case badAnswer
     case refused
     case truncated

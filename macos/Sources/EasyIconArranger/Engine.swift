@@ -56,6 +56,7 @@ struct Payload: Codable, Sendable {
     var folders: [String: Folder]
     var sig: String
     var force: Bool
+    var keep = false
 }
 
 struct SaveResult: Codable, Sendable {
@@ -63,6 +64,7 @@ struct SaveResult: Codable, Sendable {
     var backup: String
     var verified: Bool
     var conflict: String?
+    var sig: String?
     var layout: LayoutView?
 }
 

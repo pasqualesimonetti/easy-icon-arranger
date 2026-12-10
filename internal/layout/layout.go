@@ -50,6 +50,9 @@ type Payload struct {
 	Folders map[string]Folder `json:"folders"`
 	Sig     string            `json:"sig"`
 	Force   bool              `json:"force"`
+	// Keep asks to keep the ids of this load after a save that iOS wrote
+	// exactly as sent (automatic saves, so the app keeps its undo history).
+	Keep bool `json:"keep,omitempty"`
 }
 
 // UserError carries a message code plus arguments, translated by the UI.
@@ -282,6 +285,12 @@ func (s *Session) Load(raw []any, m device.Metrics) *View {
 		}
 	}
 	return v
+}
+
+// Saved records a layout written as built from the current ids: the ids stay
+// valid and the next save starts from it.
+func (s *Session) Saved(raw []any) {
+	s.Raw, s.Sig = raw, Signature(raw)
 }
 
 // WidgetSlots returns how many grid cells a widget of the given size takes.

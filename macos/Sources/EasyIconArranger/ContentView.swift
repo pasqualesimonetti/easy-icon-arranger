@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var presetName = ""
     @State private var presetToDelete: Preset?
     @State private var showAssistant = false
+    @AppStorage(Autosave.key) private var autosave = false
 
     private enum PresetEdit: Equatable { case create, rename(UUID) }
 
@@ -71,6 +72,9 @@ struct ContentView: View {
             } message: { Text(store.errorText) }
             .onChange(of: askFolderName) { _, open in if open { folderName = L("dlg.newFolder.default") } }
             .onChange(of: store.dirty) { _, dirty in NSApp.windows.forEach { $0.isDocumentEdited = dirty } }
+            .onChange(of: store.model) { _, _ in autosaveSoon() }
+            .onChange(of: store.dragging) { _, d in if d == nil { autosaveSoon() } }
+            .onChange(of: autosave) { _, _ in autosaveSoon() }
             .onReceive(NotificationCenter.default.publisher(for: .appSave)) { _ in requestSave() }
             .onReceive(NotificationCenter.default.publisher(for: .appReload)) { _ in requestReload() }
             .onReceive(NotificationCenter.default.publisher(for: .appBackups)) { _ in showBackups = true }
@@ -188,6 +192,15 @@ struct ContentView: View {
                 .help(L("tb.backups"))
         }
         ToolbarItem(placement: .primaryAction) {
+            Toggle(isOn: $autosave) {
+                Label(L("tb.autosave"), systemImage: autosave ? "arrow.triangle.2.circlepath.circle.fill"
+                                                              : "arrow.triangle.2.circlepath.circle")
+            }
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .help(autosave ? L("tb.autosave.on") : L("tb.autosave.off"))
+        }
+        ToolbarItem(placement: .primaryAction) {
             Button { requestSave() } label: { Label(L("tb.save"), systemImage: "square.and.arrow.down.on.square") }
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.borderedProminent)
@@ -259,7 +272,7 @@ struct ContentView: View {
 
     private var statusText: String {
         if let p = store.problems.first { return p }
-        if store.dirty { return L("st.unsaved") }
+        if store.dirty { return autosave ? L("st.autosaving") : L("st.unsaved") }
         return store.phase == .ready ? L("st.synced") : ""
     }
 
@@ -268,6 +281,16 @@ struct ContentView: View {
     private func requestSave() {
         guard store.dirty, store.problems.isEmpty, !store.busy else { return }
         askSave = true
+    }
+
+    private func autosaveSoon() {
+        store.scheduleAutosave { outcome in
+            switch outcome {
+            case .stale, .changed: conflict = outcome
+            case .failed: showError = true
+            case .ok: break
+            }
+        }
     }
 
     private func requestReload() {

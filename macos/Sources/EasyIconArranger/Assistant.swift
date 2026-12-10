@@ -276,6 +276,7 @@ extension AppStore {
         guard let e = error as? AgentError else { return L("ai.err.network", error.localizedDescription) }
         switch e {
         case .missingKey: return L("ai.err.missingKey", provider.displayName)
+        case .missingModel: return L("ai.err.missingModel", provider.displayName)
         case .badAnswer: return L("ai.err.badAnswer")
         case .refused: return L("ai.err.refused")
         case .truncated: return L("ai.err.truncated")

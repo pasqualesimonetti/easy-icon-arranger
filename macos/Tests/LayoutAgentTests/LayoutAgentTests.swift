@@ -154,8 +154,9 @@ private func allIcons(_ a: Arrangement) -> [String] {
 }
 
 @Test func providerRequestsAreWellFormed() throws {
+    let models: [CloudProvider: String] = [.anthropic: "claude-opus-5-5", .openai: "some-model", .gemini: "gemini-x-flash"]
     for p in CloudProvider.allCases {
-        let r = try p.request(key: "k", model: "", system: "sys", user: "usr")
+        let r = try p.request(key: "k", model: models[p]!, system: "sys", user: "usr")
         #expect(r.httpMethod == "POST")
         let body = try JSONSerialization.jsonObject(with: r.httpBody!) as! [String: Any]
         switch p {
@@ -167,9 +168,11 @@ private func allIcons(_ a: Arrangement) -> [String] {
             #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer k")
             #expect(body["instructions"] as? String == "sys")
         case .gemini:
-            #expect(r.url!.absoluteString.hasSuffix("models/gemini-3.6-flash:generateContent"))
+            #expect(r.url!.absoluteString.hasSuffix("models/gemini-x-flash:generateContent"))
             #expect(r.value(forHTTPHeaderField: "x-goog-api-key") == "k")
         }
+        // no model is preset: the user has to pick one
+        #expect(throws: AgentError.missingModel) { try p.request(key: "k", model: " ", system: "", user: "") }
     }
     // older Claude models get no effort or fallbacks
     let old = try CloudProvider.anthropic.request(key: "k", model: "claude-haiku-4-5", system: "", user: "")
@@ -178,15 +181,25 @@ private func allIcons(_ a: Arrangement) -> [String] {
     #expect(old.value(forHTTPHeaderField: "anthropic-beta") == nil)
 }
 
-@Test func keyChecksReadTheModel() {
-    let g = CloudProvider.gemini.checkRequest(key: "k", model: " ")
-    #expect(g.httpMethod == "GET")
-    #expect(g.url!.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash")
+@Test func modelListsAreRead() throws {
+    let g = CloudProvider.gemini.modelsRequest(key: "k")
+    #expect(g.url!.host == "generativelanguage.googleapis.com")
     #expect(g.value(forHTTPHeaderField: "x-goog-api-key") == "k")
-    let a = CloudProvider.anthropic.checkRequest(key: "k", model: "claude-sonnet-5-5")
-    #expect(a.url!.absoluteString == "https://api.anthropic.com/v1/models/claude-sonnet-5-5")
-    #expect(a.value(forHTTPHeaderField: "x-api-key") == "k")
-    #expect(CloudProvider.openai.checkRequest(key: "k", model: "").value(forHTTPHeaderField: "Authorization") == "Bearer k")
+    let gemini = Data(#"{"models":[{"name":"models/gemini-b-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/text-embedding-9","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-a-pro","supportedGenerationMethods":["generateContent","countTokens"]}]}"#.utf8)
+    #expect(try CloudProvider.gemini.modelNames(from: gemini, status: 200) == ["gemini-a-pro", "gemini-b-flash"])
+    let openai = Data(#"{"data":[{"id":"gpt-z"},{"id":"text-embedding-3-large"},{"id":"whisper-1"}]}"#.utf8)
+    #expect(try CloudProvider.openai.modelNames(from: openai, status: 200) == ["gpt-z"])
+    let anthropic = Data(#"{"data":[{"id":"claude-b"},{"id":"claude-a"}]}"#.utf8)
+    #expect(try CloudProvider.anthropic.modelNames(from: anthropic, status: 200) == ["claude-a", "claude-b"])
+    let bad = Data(#"{"error":{"code":400,"message":"API key not valid."}}"#.utf8)
+    #expect(throws: AgentError.http(400, "API key not valid.")) { try CloudProvider.gemini.modelNames(from: bad, status: 400) }
+}
+
+@Test func keysAreRecognised() {
+    #expect(CloudProvider.gemini.looksLikeKey("  AIzaSyA1234567890abcdefghij\n"))
+    #expect(!CloudProvider.gemini.looksLikeKey("sk-ant-api03-1234567890abcdef"))
+    #expect(CloudProvider.anthropic.looksLikeKey("sk-ant-api03-1234567890abcdef"))
+    #expect(!CloudProvider.openai.looksLikeKey("sk-short"))
 }
 
 @Test func providerRepliesAreRead() throws {

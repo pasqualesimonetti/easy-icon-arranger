@@ -33,6 +33,7 @@ type SaveResult struct {
 	Backup   string       `json:"backup"`
 	Verified bool         `json:"verified"`
 	Conflict string       `json:"conflict,omitempty"` // "stale" | "changed"
+	Sig      string       `json:"sig,omitempty"`      // after a save that kept the ids
 	Layout   *layout.View `json:"layout,omitempty"`
 }
 
@@ -117,9 +118,16 @@ func (c *Core) Save(p layout.Payload) (*SaveResult, error) {
 	if layout.Signature(current) != c.session.Sig && !p.Force {
 		return &SaveResult{Conflict: "changed"}, nil
 	}
-	backup, err := c.store.SaveBackup(current, "before-save")
+	label := "before-save"
+	if p.Keep {
+		label = store.AutosaveLabel
+	}
+	backup, err := c.store.SaveBackup(current, label)
 	if err != nil {
 		return nil, errors.New("backup_failed|" + err.Error())
+	}
+	if p.Keep {
+		c.store.PruneBackups(store.AutosaveLabel, store.AutosaveKeep)
 	}
 	if err := c.dev.SetIconState(newRaw); err != nil {
 		return nil, friendly(err)
@@ -129,6 +137,11 @@ func (c *Core) Save(p layout.Payload) (*SaveResult, error) {
 		return nil, friendly(err)
 	}
 	verified := layout.Signature(after) == layout.Signature(newRaw)
+	if verified && p.Keep {
+		// iOS wrote exactly what was sent: the app's ids still match
+		c.session.Saved(newRaw)
+		return &SaveResult{OK: true, Backup: backup, Verified: true, Sig: c.session.Sig}, nil
+	}
 	view := c.session.Load(after, c.session.Metrics)
 	return &SaveResult{OK: true, Backup: backup, Verified: verified, Layout: view}, nil
 }

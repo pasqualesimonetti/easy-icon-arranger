@@ -7,6 +7,7 @@ struct HomeManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = AppStore()
     @AppStorage(Wallpaper.key) private var showWallpaper = true
+    @AppStorage(Autosave.key) private var autosave = false
 
     init() {
         UserDefaults.standard.register(defaults: [L10n.languageKey: L10n.system, Wallpaper.key: true])
@@ -37,6 +38,7 @@ struct HomeManagerApp: App {
                     .disabled(!store.dirty || !store.problems.isEmpty)
             }
             CommandGroup(after: .saveItem) {
+                Toggle(L("tb.autosave"), isOn: $autosave)
                 Button(L("tb.reload")) { NotificationCenter.default.post(name: .appReload, object: nil) }
                     .keyboardShortcut("r")
                 Button(L("tb.backups") + "...") { NotificationCenter.default.post(name: .appBackups, object: nil) }

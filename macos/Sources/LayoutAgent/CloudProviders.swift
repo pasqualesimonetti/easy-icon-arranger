@@ -7,11 +7,26 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var defaultModel: String {
+    // No model is preset: names change often, so the user picks one from the
+    // list the provider returns for their key (see `models`).
+
+    /// How the provider's keys start, shown as a hint in Settings.
+    public var keyHint: String {
         switch self {
-        case .anthropic: "claude-opus-5-5"
-        case .openai: "gpt-6.2-astra"
-        case .gemini: "gemini-3.6-flash"
+        case .anthropic: "sk-ant-..."
+        case .openai: "sk-..."
+        case .gemini: "AIza..."
+        }
+    }
+
+    /// Whether a pasted text looks like a key of this provider.
+    public func looksLikeKey(_ key: String) -> Bool {
+        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard k.count >= 20, !k.contains(where: \.isWhitespace) else { return false }
+        switch self {
+        case .anthropic: return k.hasPrefix("sk-ant-")
+        case .openai: return k.hasPrefix("sk-")
+        case .gemini: return k.hasPrefix("AIza")
         }
     }
 
@@ -34,7 +49,8 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
 
     /// The HTTP request for one plan.
     public func request(key: String, model: String, system: String, user: String) throws -> URLRequest {
-        let model = model.trimmingCharacters(in: .whitespaces).isEmpty ? defaultModel : model.trimmingCharacters(in: .whitespaces)
+        let model = model.trimmingCharacters(in: .whitespaces)
+        guard !model.isEmpty else { throw AgentError.missingModel }
         var body: [String: Any]
         var req: URLRequest
         switch self {
@@ -83,44 +99,66 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         return req
     }
 
-    /// A cheap request that checks the key and the model without generating
-    /// anything: it reads the model's description from the provider.
-    public func checkRequest(key: String, model: String) -> URLRequest {
-        let model = model.trimmingCharacters(in: .whitespaces).isEmpty ? defaultModel : model.trimmingCharacters(in: .whitespaces)
-        let name = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+    /// The request that lists the models this key can use.
+    public func modelsRequest(key: String) -> URLRequest {
         var req: URLRequest
         switch self {
         case .anthropic:
-            req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/models/\(name)")!)
+            req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/models?limit=1000")!)
             req.setValue(key, forHTTPHeaderField: "x-api-key")
             req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         case .openai:
-            req = URLRequest(url: URL(string: "https://api.openai.com/v1/models/\(name)")!)
+            req = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
             req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         case .gemini:
-            req = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(name)")!)
+            req = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")!)
             req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         }
         req.timeoutInterval = 30
         return req
     }
 
-    /// Checks that the provider accepts the key and knows the model.
-    public func check(key: String, model: String, session: URLSession = .shared) async throws {
-        guard !key.trimmingCharacters(in: .whitespaces).isEmpty else { throw AgentError.missingKey }
-        let data: Data, resp: URLResponse
-        do {
-            (data, resp) = try await session.data(for: checkRequest(key: key, model: model))
-        } catch {
-            throw AgentError.network(error.localizedDescription)
-        }
-        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+    /// The text models in a models list reply, sorted by name; only those
+    /// that can answer a request (no embeddings, images, audio and so on).
+    public func modelNames(from data: Data, status: Int) throws -> [String] {
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard (200..<300).contains(status) else {
-            let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             let err = obj?["error"] as? [String: Any]
             let msg = err?["message"] as? String ?? String(decoding: data.prefix(300), as: UTF8.self)
             throw AgentError.http(status, msg)
         }
+        guard let obj else { throw AgentError.badAnswer }
+        var names: [String] = []
+        switch self {
+        case .anthropic:
+            names = (obj["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+        case .openai:
+            let skip = ["embedding", "whisper", "tts", "dall-e", "image", "audio", "realtime", "transcribe",
+                        "moderation", "search", "babbage", "davinci", "sora"]
+            names = (obj["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+                .filter { id in !skip.contains { id.contains($0) } }
+        case .gemini:
+            names = (obj["models"] as? [[String: Any]] ?? []).compactMap { m in
+                let methods = m["supportedGenerationMethods"] as? [String] ?? []
+                guard methods.contains("generateContent"), let n = m["name"] as? String else { return nil }
+                let id = n.hasPrefix("models/") ? String(n.dropFirst(7)) : n
+                let skip = ["embedding", "image", "tts", "audio", "live", "aqa", "veo", "imagen"]
+                return skip.contains { id.contains($0) } ? nil : id
+            }
+        }
+        return Array(Set(names)).sorted()
+    }
+
+    /// Checks the key and returns the models it can use.
+    public func models(key: String, session: URLSession = .shared) async throws -> [String] {
+        guard !key.trimmingCharacters(in: .whitespaces).isEmpty else { throw AgentError.missingKey }
+        let data: Data, resp: URLResponse
+        do {
+            (data, resp) = try await session.data(for: modelsRequest(key: key))
+        } catch {
+            throw AgentError.network(error.localizedDescription)
+        }
+        return try modelNames(from: data, status: (resp as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     /// The model's text from a reply, or the reason there is none.

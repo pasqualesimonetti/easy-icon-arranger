@@ -30,3 +30,27 @@ func TestBackupFile(t *testing.T) {
 		}
 	}
 }
+
+func TestPruneBackupsKeepsOtherLabels(t *testing.T) {
+	dir := t.TempDir()
+	s := &Store{Backups: dir}
+	names := []string{
+		"20261201_100000_before-autosave.plist",
+		"20261201_100100_before-autosave.plist",
+		"20261201_100200_before-autosave.plist",
+		"20261201_090000_before-save.plist",
+		"20261201_080000_before-restore.plist",
+	}
+	for _, n := range names {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.PruneBackups(AutosaveLabel, 2)
+	for i, n := range names {
+		_, err := os.Stat(filepath.Join(dir, n))
+		if gone := os.IsNotExist(err); gone != (i == 0) {
+			t.Errorf("%s: removed=%v", n, gone)
+		}
+	}
+}

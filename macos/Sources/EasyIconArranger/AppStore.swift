@@ -67,6 +67,7 @@ final class AppStore {
     var aiError: String?
     var aiApplied: HomeModel? // the layout the assistant made
     @ObservationIgnored var aiTask: Task<Void, Never>?
+    @ObservationIgnored var autosaveTask: Task<Void, Never>?
 
     private var sig = ""
     private var newFolderN = 0
@@ -483,18 +484,28 @@ final class AppStore {
         }
     }
 
-    func save(force: Bool = false) async -> SaveOutcome {
+    /// Writes the layout to the iPhone. An automatic save keeps the app's ids
+    /// (and so the undo history and the selection) when iOS wrote exactly
+    /// what was sent, and shows no message.
+    func save(force: Bool = false, auto: Bool = false) async -> SaveOutcome {
+        let sent = model
         if Demo.isOn {
-            base = model
-            show(L("toast.saved"))
+            base = sent
+            if !auto { show(L("toast.saved")) }
             return .ok
         }
         busy = true
         defer { busy = false }
         do {
-            let res = try await Engine.save(Payload(dock: model.dock, pages: model.pages, folders: model.folders, sig: sig, force: force))
+            let res = try await Engine.save(Payload(dock: sent.dock, pages: sent.pages, folders: sent.folders,
+                                                    sig: sig, force: force, keep: auto))
             if res.conflict == "stale" { return .stale }
             if res.conflict == "changed" { return .changed }
+            if res.layout == nil, let newSig = res.sig {
+                base = sent // edits made while saving stay unsaved
+                sig = newSig
+                return .ok
+            }
             let active = activePreset
             if let v = res.layout { load(v) }
             keepActivePreset(active)

@@ -207,3 +207,30 @@ func TestWidgetSlots(t *testing.T) {
 		}
 	}
 }
+
+func TestIdsStayValidAfterAnExactSave(t *testing.T) {
+	s, v, _ := load(t)
+	p := payload(v)
+	maps := p.Pages[0][1]
+	p.Pages[0] = append(p.Pages[0][:1], p.Pages[0][2:]...)
+	p.Dock = append(p.Dock, maps)
+	first, err := s.Build(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Saved(first)
+	if s.Sig != Signature(first) {
+		t.Fatal("signature not updated")
+	}
+	// a second edit with the same ids, as after an automatic save
+	p.Dock = p.Dock[:len(p.Dock)-1]
+	p.Pages[0] = append(p.Pages[0], maps)
+	p.Sig = s.Sig
+	second, err := s.Build(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Signature(second) == Signature(first) {
+		t.Fatal("second edit lost")
+	}
+}
