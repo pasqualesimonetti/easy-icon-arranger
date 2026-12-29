@@ -46,10 +46,11 @@ place and lets you put apps in any position on a page.
 - Widgets and web clips are kept and placed by their real size
 - iOS-like reflow: a full page pushes its last icon to the next page
 - Layout presets: keep several arrangements and switch between them in one click (Option-Command-1 to 9); moving icons updates the active preset
-- AI assistant (Command-K): describe the layout you want in words and it rearranges the Home Screen as one undoable step. It uses Apple Intelligence on the Mac by default, or Claude, OpenAI or Gemini with your own API key, kept in the Keychain
+- AI assistant (Command-K): describe the layout you want in words and it rearranges the Home Screen as one undoable step. It uses Apple Intelligence on the Mac by default, or Claude, OpenAI or Gemini with your own API key, kept in the Keychain. No model is preset: you pick one from the list your provider offers for your key
 - A decorative wallpaper behind the pages, like on the phone (View menu); the real wallpaper is not shared by iOS over USB
 - Undo (200 steps)
-- Automatic backup before every save and every restore, with a one-click restore
+- Autosave (floppy disk button in the toolbar): writes to the phone a moment after the last change; layouts the phone would refuse wait until they are fixed
+- Automatic backup before every save and every restore, with a one-click restore (only the latest 20 autosave backups are kept)
 - Safe saves: the app refuses to write if the phone layout changed in the meantime, then checks the result after writing
 - Available in all 24 official EU languages, following the macOS language (or pick one in the toolbar)
 - Native SwiftUI app with Liquid Glass, small and fast
